@@ -67,21 +67,26 @@ def run_inference(model, image: np.ndarray, model_name: str, category: str):
     with torch.no_grad():
         output = model(tensor)
 
-    # Extract outputs based on output format
+    # Extract outputs based on output format with validation
     pred_mask_raw = None
 
-    if hasattr(output, "anomaly_map"):
+    if hasattr(output, "anomaly_map") and hasattr(output, "pred_score"):
         heatmap = output.anomaly_map
         score = output.pred_score
         pred_mask_raw = getattr(output, "pred_mask", None)
-    elif isinstance(output, dict):
+    elif isinstance(output, dict) and "anomaly_map" in output and "pred_score" in output:
         heatmap = output["anomaly_map"]
         score = output["pred_score"]
         pred_mask_raw = output.get("pred_mask", None)
-    elif isinstance(output, tuple):
-        score, heatmap = output
+    elif isinstance(output, tuple) and len(output) >= 2:
+        score, heatmap = output[0], output[1]
     else:
-        raise ValueError("Unknown output format from model")
+        raise ValueError(
+            f"Model output must contain anomaly_map and pred_score. "
+            f"Got output type: {type(output)}. "
+            f"If using a dict, ensure it has 'anomaly_map' and 'pred_score' keys. "
+            f"If using an object, ensure it has 'anomaly_map' and 'pred_score' attributes."
+        )
 
     # Convert to numpy
     heatmap = heatmap.squeeze().cpu().numpy()

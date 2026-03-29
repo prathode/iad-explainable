@@ -58,8 +58,8 @@ ENV GRADIO_SERVER_PORT=7860
 EXPOSE 7860
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD python -c "import requests; requests.get('http://localhost:7860')" || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f --max-time 5 http://localhost:7860 || exit 1
 
 # Run the application
 CMD ["python", "app.py"]

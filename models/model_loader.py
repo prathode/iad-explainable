@@ -7,13 +7,17 @@ Hugging Face Hub with caching support to avoid reloading the same model multiple
 
 import os
 import torch
+from collections import OrderedDict
 from huggingface_hub import hf_hub_download
 from anomalib.models import Patchcore, EfficientAd
 
 from config import HF_REPO_ID, MODEL_TO_DIR
 
-# Global model cache to avoid reloading the same model
-_model_cache = {}
+# Maximum number of models to keep in cache (prevents unbounded memory growth)
+MAX_MODEL_CACHE_SIZE = 10
+
+# Global model cache with LRU eviction (using OrderedDict)
+_model_cache = OrderedDict()
 
 
 def get_ckpt_path(model_name: str, category: str) -> str:
@@ -40,7 +44,7 @@ def get_ckpt_path(model_name: str, category: str) -> str:
 
 def load_model(model_name: str, category: str):
     """
-    Load an anomaly detection model with caching.
+    Load an anomaly detection model with caching and LRU eviction.
 
     Args:
         model_name: Name of the model ("patchcore" or "efficientad")
@@ -54,9 +58,14 @@ def load_model(model_name: str, category: str):
     """
     key = f"{model_name}_{category}"
 
-    # Return cached model if available
+    # Return cached model if available (move to end to mark as recently used)
     if key in _model_cache:
+        _model_cache.move_to_end(key)
         return _model_cache[key]
+
+    # Evict least recently used model if cache is full
+    if len(_model_cache) >= MAX_MODEL_CACHE_SIZE:
+        _model_cache.popitem(last=False)  # Remove first (oldest) item
 
     # Download checkpoint
     ckpt = get_ckpt_path(model_name, category)
@@ -74,7 +83,7 @@ def load_model(model_name: str, category: str):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model.to(device)
 
-    # Cache the model
+    # Cache the model (add to end)
     _model_cache[key] = model
 
     return model

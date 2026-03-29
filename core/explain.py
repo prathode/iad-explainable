@@ -73,13 +73,15 @@ def get_explanation(
     Severity: <Low/Medium/High>
     """
 
-    # Generate response from Gemini
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=[prompt, annotated_pil]
-    )
-
-    return response.text
+    # Generate response from Gemini with error handling
+    try:
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=[prompt, annotated_pil]
+        )
+        return response.text
+    except Exception as e:
+        return f"Failed to generate explanation: {str(e)}"
 
 
 def init_gemini_client(api_key: str):

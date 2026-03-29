@@ -278,7 +278,12 @@ def main():
 
     # Create and launch UI
     demo = create_ui(gemini_client)
-    demo.launch(share=True, debug=True)
+    
+    # Configure Gradio settings from environment variables
+    share = os.getenv("GRADIO_SHARE", "False").lower() == "true"
+    debug = os.getenv("GRADIO_DEBUG", "False").lower() == "true"
+    
+    demo.launch(share=share, debug=debug)
 
 
 if __name__ == "__main__":

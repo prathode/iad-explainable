@@ -42,10 +42,15 @@ def postprocess_patchcore(heatmap: np.ndarray, original_image: np.ndarray, is_an
     # Blur the heatmap for smoother contours
     heatmap_blurred = cv2.GaussianBlur(heatmap, PATCHCORE_BLUR_KERNEL, 0)
 
-    # Normalize to [0, 1]
-    h_min = heatmap_blurred.min()
-    h_max = heatmap_blurred.max()
-    heatmap_vis = (heatmap_blurred - h_min) / (h_max - h_min + 1e-8)
+    # Normalize to [0, 1] with robust handling of constant heatmaps
+    h_min = float(heatmap_blurred.min())
+    h_max = float(heatmap_blurred.max())
+    h_range = h_max - h_min
+    if h_range < 1e-6:
+        # Heatmap is essentially constant, normalize to all zeros
+        heatmap_vis = np.zeros_like(heatmap_blurred)
+    else:
+        heatmap_vis = (heatmap_blurred - h_min) / h_range
 
     # Foreground masking to ignore background
     gray = cv2.cvtColor(original_image, cv2.COLOR_RGB2GRAY)
@@ -116,16 +121,19 @@ def postprocess_efficientad(heatmap: np.ndarray, is_anomaly: bool):
     """
     h, w = heatmap.shape
 
-    # Normalize with adaptive strategy
-    amap_min, amap_max = heatmap.min(), heatmap.max()
+    # Normalize with adaptive strategy and robust handling
+    amap_min = float(heatmap.min())
+    amap_max = float(heatmap.max())
     amap_range = amap_max - amap_min
 
     if amap_range < 0.1:
-        if amap_range > 1e-8:
+        if amap_range > 1e-6:
             heatmap_vis = (heatmap - amap_min) / amap_range
         else:
+            # Heatmap is essentially constant
             heatmap_vis = np.zeros_like(heatmap)
     else:
+        # Clip to [0, 1] range, assuming heatmap is already roughly normalized
         heatmap_vis = np.clip(heatmap, 0, 1)
 
     # Dim the heatmap if not an anomaly
