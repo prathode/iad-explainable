@@ -8,7 +8,7 @@ for detected anomalies using Google's Gemini Vision Language Model.
 from PIL import Image
 import cv2
 from google import genai
-
+import numpy as np
 
 # Model configuration
 GEMINI_MODEL = "gemini-flash-lite-latest"
