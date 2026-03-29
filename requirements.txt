@@ -1,0 +1,37 @@
+# Anomaly Detection Dependencies
+
+# Core ML Framework
+torch>=2.0.0
+torchvision
+
+# Anomalib for pre-trained models
+anomalib==2.2.0
+
+# Gradio for UI
+gradio>=4.0.0
+
+# OpenCV for image processing
+opencv-python-headless>=4.8.0
+
+# Image processing
+Pillow>=10.0.0
+matplotlib>=3.7.0
+
+# Hugging Face Hub for model downloads
+huggingface-hub>=0.19.0
+huggingface-hub[cli]
+
+# Google Gemini for explainable AI
+google-genai>=0.3.0
+
+# Utilities
+numpy>=1.24.0
+tqdm>=4.65.0
+python-dotenv>=1.0.0
+
+# Training support
+tensorboard>=2.16.0
+
+# Optional: ONNX support (if needed)
+# onnx>=1.14.0
+# openvino>=2023.3.0

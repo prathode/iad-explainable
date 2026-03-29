@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  anomaly-detection:
+    build: .
+    container_name: anomaly-detection-app
+    ports:
+      - "7860:7860"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    volumes:
+      # Mount models directory to persist downloaded models
+      - ./models:/home/app/models
+      # Mount datasets directory if available
+      - ./datasets:/home/app/datasets
+      # Mount logs
+      - ./logs:/home/app/logs
+    env_file:
+      - .env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:7860')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Optional: Training service
+  trainer:
+    build: .
+    container_name: anomaly-detection-trainer
+    command: python train.py --model efficientad --category bottle --data /data/MVTecAD --epochs 100
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    volumes:
+      - ./models:/home/app/models
+      - ./datasets/MVTecAD:/data/MVTecAD
+      - ./logs:/home/app/logs
+    env_file:
+      - .env
+    restart: "no"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
