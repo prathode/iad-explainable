@@ -1,0 +1,138 @@
+================================================================================
+TEST REPORT
+================================================================================
+
+Configuration System [PASS]
+Duration: 0.39s
+--------------------------------------------------------------------------------
+============================================================
+Testing Pydantic Configuration System
+============================================================
+Testing imports...
+[OK] All imports successful
+
+Testing settings loading...
+[OK] Default settings loaded correctly
+
+Testing backward compatibility...
+[OK] Backward compatibility maintained
+
+Testing get_threshold function...
+[OK] get_threshold works correctly (bottle threshold: 0.273568)
+
+Testing settings validation...
+[OK] Validation correctly rejects invalid threshold_multiplier
+[OK] Custom settings validated correctly
+
+Testing deprecation warning...
+[WARN] No deprecation warning found (may be okay if already imported)
+
+Testing YAML export...
+[OK] YAML export works correctly
+
+============================================================
+Results: 7/7 tests passed
+============================================================
+
+[SUCCESS] All tests passed! Configuration system is ready.
+
+================================================================================
+
+Video Processing [PASS]
+Duration: 0.90s
+--------------------------------------------------------------------------------
+
+============================================================
+VIDEO MODULE TEST SUITE (No Torch Required)
+============================================================
+
+============================================================
+Testing FrameExtractor
+============================================================
+[OK] Created test video: C:\Users\USER\AppData\Local\Temp\tmp4wr9o5ho.mp4
+  Source type: file
+  FPS: 10.0
+  Frame count: 100
+  Resolution: 256x256
+  Extracted 10 frames
+[OK] FrameExtractor test passed
+
+============================================================
+Testing TemporalSmoother
+============================================================
+  [OK] EMA smoothing works
+  [OK] Moving average smoothing works
+  [OK] Median smoothing works
+[OK] TemporalSmoother test passed
+
+============================================================
+Testing AnomalyTracker
+============================================================
+  Frame 0: 2 tracks
+  Frame 1: 2 tracks
+  Frame 2: 2 tracks
+  Final tracks: 2
+[OK] AnomalyTracker test passed
+
+============================================================
+Testing VideoAnalyzer
+============================================================
+  Anomaly rate: 0.4
+  Duration: 2.0s
+  Events: 1
+[OK] VideoAnalyzer test passed
+
+============================================================
+ALL TESTS PASSED [OK]
+============================================================
+
+================================================================================
+
+VLM Backends [PASS]
+Duration: 1.74s
+--------------------------------------------------------------------------------
+
+============================================================
+VLM BACKEND TEST SUITE
+============================================================
+
+============================================================
+Testing VLM Backend Discovery
+============================================================
+  Available backends: {'gemini': {'available': False, 'reason': "module 'config.settings' has no attribute 'gemini_api_key'", 'metadata': {}}, 'qwen': {'available': False, 'reason': "module 'config.settings' has no attribute 'qwen_model_path'", 'metadata': {}}, 'mock': {'available': True, 'reason': 'OK', 'metadata': {'provider': 'Mock (testing)', 'type': 'mock', 'estimated_latency_ms': 10, 'cost_per_request': 0.0, 'requires_api_key': False, 'offline_capable': True, 'call_count': 0, 'uptime_seconds': 1.5e-05}}}
+  [OK] Backend discovery works
+
+============================================================
+Testing Mock Backend
+============================================================
+  Health: {'healthy': True, 'latency_ms': 10.582208633422852, 'error': None}
+  Explanation: [MOCK RESPONSE #2]
+Defect: Deep Scratch or Crack
+Location: left side (top) of the bottle
+Severity: H...
+  Metadata: {'provider': 'Mock (testing)', 'type': 'mock', 'estimated_latency_ms': 10, 'cost_per_request': 0.0, 'requires_api_key': False, 'offline_capable': True, 'call_count': 2, 'uptime_seconds': 0.021235}
+  [OK] Mock backend works correctly
+
+============================================================
+Testing Gemini Backend
+============================================================
+  [SKIP] GEMINI_API_KEY not set, skipping test
+
+============================================================
+Testing Qwen Backend
+============================================================
+  [SKIP] QWEN_MODEL_PATH not set or model not found, skipping test
+
+============================================================
+Testing Fallback Logic
+============================================================
+[WARN] Failed to create primary backend 'nonexistent': Unknown VLM backend: nonexistent. Available backends: gemini, qwen, mock
+       Falling back to 'mock'
+  [OK] Fallback to mock works
+
+============================================================
+ALL VLM TESTS PASSED [OK]
+============================================================
+
+================================================================================
+

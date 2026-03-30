@@ -26,7 +26,7 @@ from anomalib.models import Patchcore, EfficientAd
 from anomalib.data import MVTecAD
 from anomalib.engine import Engine
 
-from config import MVTEC_CATEGORIES, IMAGE_SIZE, HF_REPO_ID, MODEL_TO_DIR
+from config import MVTEC_CATEGORIES, IMAGE_SIZE, HF_REPO_ID, MODEL_TO_DIR, get_settings
 from huggingface_hub import HfApi, upload_folder
 
 

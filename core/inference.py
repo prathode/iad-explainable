@@ -90,7 +90,14 @@ def run_inference(model, image: np.ndarray, model_name: str, category: str):
 
     # Convert to numpy
     heatmap = heatmap.squeeze().cpu().numpy()
-    score = float(score.cpu().numpy() if torch.is_tensor(score) else score)
+    
+    # Convert score to a Python float, handling tensors and arrays with multiple elements
+    if torch.is_tensor(score):
+        score = score.cpu().numpy()
+    score = np.squeeze(score)
+    if isinstance(score, np.ndarray) and score.ndim > 0:
+        score = score.mean()
+    score = float(score)
 
     if pred_mask_raw is not None:
         pred_mask_raw = pred_mask_raw.squeeze().cpu().numpy()

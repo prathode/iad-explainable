@@ -1,97 +1,96 @@
 """
-Explainability module using Gemini VLM.
+Explainability module using pluggable VLM backends.
 
-This module provides functions to generate human-readable explanations
-for detected anomalies using Google's Gemini Vision Language Model.
+This module provides a unified interface for generating explanations
+using different VLM backends (Gemini, Qwen, Mock) via the factory pattern.
 """
 
-from PIL import Image
-import cv2
-from google import genai
 import numpy as np
+from typing import List, Optional
 
-# Model configuration
-GEMINI_MODEL = "gemini-flash-lite-latest"
+from config import settings
+from core.vlm import create_vlm_backend, VLMBackend, VLMBackendError
+
+
+# Global VLM backend instance (lazy initialization)
+_vlm_backend: Optional[VLMBackend] = None
+
+
+def init_vlm_client(backend_type: Optional[str] = None, **kwargs) -> VLMBackend:
+    """
+    Initialize VLM backend based on configuration.
+    
+    Args:
+        backend_type: Override backend type (default from settings.vlm_backend)
+        **kwargs: Additional backend parameters (api_key, model_path, etc.)
+        
+    Returns:
+        Initialized VLM backend
+        
+    Raises:
+        VLMBackendError: If initialization fails
+    """
+    global _vlm_backend
+    
+    if _vlm_backend is None:
+        try:
+            _vlm_backend = create_vlm_backend(
+                backend_type or settings.vlm_backend,
+                **kwargs
+            )
+        except Exception as e:
+            raise VLMBackendError(f"Failed to initialize VLM backend: {e}")
+    
+    return _vlm_backend
 
 
 def get_explanation(
     original_image: np.ndarray,
-    bboxes: list,
+    bboxes: List[List[int]],
     score: float,
     category: str,
-    client
+    vlm_client: Optional[VLMBackend] = None
 ) -> str:
     """
-    Generate an explanation for the detected anomaly using Gemini VLM.
-
+    Generate an explanation for the detected anomaly.
+    
     Args:
         original_image: Original input image in RGB format
         bboxes: List of bounding boxes [x1, y1, x2, y2] in 256x256 scale
         score: Anomaly score
         category: MVTec AD category
-        client: Initialized Gemini API client
-
+        vlm_client: Optional pre-initialized VLM backend
+                    If None, uses global initialized client
+        
     Returns:
-        Explanation text from the model
+        Explanation text from the VLM backend
     """
-    if not bboxes:
-        return "No anomaly detected."
-
-    # Scale bounding boxes from 256x256 to original image size
-    h_orig, w_orig = original_image.shape[:2]
-    scale_x = w_orig / 256.0
-    scale_y = h_orig / 256.0
-
-    # Draw red bounding boxes on a copy of the original image
-    annotated_img = original_image.copy()
-    for (x1, y1, x2, y2) in bboxes:
-        x1_s, y1_s = int(x1 * scale_x), int(y1 * scale_y)
-        x2_s, y2_s = int(x2 * scale_x), int(y2 * scale_y)
-
-        # Dynamic thickness based on image size
-        thickness = max(2, int(max(h_orig, w_orig) * 0.005))
-        cv2.rectangle(annotated_img, (x1_s, y1_s), (x2_s, y2_s), (255, 0, 0), thickness)
-
-    # Convert to PIL Image
-    annotated_pil = Image.fromarray(annotated_img)
-
-    # Construct prompt
-    prompt = f"""
-    You are an expert industrial quality control inspector.
-    We are inspecting a: {category}
-
-    An anomaly detection model has flagged a potential defect, highlighted by the RED BOUNDING BOX in the provided image.
-
-    Your task is to classify the defect inside the red box and assess its severity.
-    Common defects for {category} include: scratches, cuts, cracks, holes, structural damage, or severe discoloration.
-
-    Analyze the highlighted region carefully in the context of the whole object.
-
-    Only Provide your final assessment strictly in this format:
-    Defect: <Short name, e.g., Deep Scratch, Surface Cut, Crack, Contamination, Colouration>
-    Location: <Where is it on the object?>
-    Severity: <Low/Medium/High>
-    """
-
-    # Generate response from Gemini with error handling
+    if vlm_client is None:
+        vlm_client = _vlm_backend
+    
+    if vlm_client is None:
+        return "VLM client not initialized. Call init_vlm_client() first."
+    
     try:
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=[prompt, annotated_pil]
+        return vlm_client.generate_explanation(
+            image=original_image,
+            bboxes=bboxes,
+            score=score,
+            category=category
         )
-        return response.text
-    except Exception as e:
+    except VLMBackendError as e:
         return f"Failed to generate explanation: {str(e)}"
+    except Exception as e:
+        return f"Unexpected error: {str(e)}"
 
 
-def init_gemini_client(api_key: str):
-    """
-    Initialize the Gemini API client.
+def get_available_backends_info() -> dict:
+    """Get information about all available backends."""
+    from core.vlm import get_available_backends
+    return get_available_backends()
 
-    Args:
-        api_key: Gemini API key
 
-    Returns:
-        Initialized genai client
-    """
-    return genai.Client(api_key=api_key)
+def reset_vlm_client():
+    """Reset the global VLM client (useful for testing)."""
+    global _vlm_backend
+    _vlm_backend = None

@@ -11,10 +11,11 @@ from collections import OrderedDict
 from huggingface_hub import hf_hub_download
 from anomalib.models import Patchcore, EfficientAd
 
-from config import HF_REPO_ID, MODEL_TO_DIR
+from config import HF_REPO_ID, MODEL_TO_DIR, get_settings
 
-# Maximum number of models to keep in cache (prevents unbounded memory growth)
-MAX_MODEL_CACHE_SIZE = 30
+# Load settings for configurable cache size
+_settings = get_settings()
+MAX_MODEL_CACHE_SIZE = _settings.model_cache_size
 
 # Global model cache with LRU eviction (using OrderedDict)
 _model_cache = OrderedDict()
