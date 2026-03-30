@@ -14,7 +14,7 @@ from anomalib.models import Patchcore, EfficientAd
 from config import HF_REPO_ID, MODEL_TO_DIR
 
 # Maximum number of models to keep in cache (prevents unbounded memory growth)
-MAX_MODEL_CACHE_SIZE = 10
+MAX_MODEL_CACHE_SIZE = 30
 
 # Global model cache with LRU eviction (using OrderedDict)
 _model_cache = OrderedDict()
